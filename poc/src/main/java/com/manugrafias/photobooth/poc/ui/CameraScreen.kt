@@ -66,6 +66,10 @@ fun CameraScreen(graph: PocGraph) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Section(stringResource(R.string.tab_camera)) {
                 Text(cameraStateText(cameraState))
+                val error = (cameraState as? CameraState.Error)?.message.orEmpty() + ui.message.orEmpty()
+                if ("USB write failed at 0/" in error || "USB read failed" in error) {
+                    Text(stringResource(R.string.camera_hint_usb_refused), color = MaterialTheme.colorScheme.error)
+                }
                 Buttons {
                     if (connected) {
                         OutlinedButton(onClick = controller::disconnect, enabled = !ui.busy) { Text(stringResource(R.string.disconnect)) }

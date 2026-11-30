@@ -126,14 +126,24 @@ class UsbCanonCameraService(
 
     private fun open(usbDevice: UsbDevice) {
         val usbTransport = try {
-            UsbPtpTransport.open(usbManager, usbDevice)
+            UsbPtpTransport.open(usbManager, usbDevice, logger)
         } catch (e: PtpIoException) {
             _state.value = CameraState.Error(e.message ?: "USB error")
             throw CameraException("Could not open the camera", e)
         }
-        val eos = CanonEosCamera(PtpSession(usbTransport, logger), logger)
+        var eos = CanonEosCamera(PtpSession(usbTransport, logger), logger)
         try {
-            val info = eos.open()
+            val info = try {
+                eos.open()
+            } catch (e: PtpIoException) {
+                // A camera left in a bad state by a previous host (or a stalled pipe) refuses the
+                // first command; reset the PTP pipes and try once more with a fresh session.
+                logger.log("Camera: open failed (${e.message}), resetting USB pipes and retrying")
+                usbTransport.resetPipes()
+                Thread.sleep(RESET_SETTLE_MS)
+                eos = CanonEosCamera(PtpSession(usbTransport, logger), logger)
+                eos.open()
+            }
             eos.setCaptureToHost(config().captureTarget == CaptureTarget.CAMERA_RAM)
             device = usbDevice
             transport = usbTransport
@@ -374,6 +384,7 @@ class UsbCanonCameraService(
         private const val STAGE_FULL = 3
         private const val POLL_SLEEP_MS = 50L
         private const val RECONNECT_DELAY_MS = 2_000L
+        private const val RESET_SETTLE_MS = 500L
 
         fun isCanonCamera(device: UsbDevice): Boolean =
             device.vendorId == CANON_USB_VENDOR_ID && UsbPtpTransport.isPtpDevice(device)
