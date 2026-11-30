@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Photo Booth · Fase 0</string>
+    <string name="simulated_hardware">Hardware simulado</string>
+
+    <string name="tab_camera">Cámara</string>
+    <string name="tab_test1">Prueba 1</string>
+    <string name="tab_test2">Prueba 2 · Impresión</string>
+    <string name="tab_test3">Prueba 3 · Batería</string>
+    <string name="tab_log">Registro</string>
+
+    <!-- Camera -->
+    <string name="camera_disconnected">Cámara desconectada</string>
+    <string name="camera_waiting_permission">Esperando permiso USB…</string>
+    <string name="camera_connecting">Conectando…</string>
+    <string name="camera_connected">%1$s · firmware %2$s · batería %3$s</string>
+    <string name="camera_error">Error: %1$s</string>
+    <string name="connect">Conectar</string>
+    <string name="disconnect">Desconectar</string>
+    <string name="start_live_view">Iniciar vista en vivo</string>
+    <string name="stop_live_view">Detener vista en vivo</string>
+    <string name="autofocus">Autoenfoque</string>
+    <string name="capture">Disparar</string>
+    <string name="zoom">Zoom %1$dx</string>
+    <string name="tap_to_focus">Toca la imagen para elegir el punto de enfoque</string>
+    <string name="no_live_view">Sin vista en vivo</string>
+    <string name="live_view_stats">%1$.1f fps · lectura %2$d ms · decodificación %3$d ms · %4$dx%5$d · cuadros %6$d · errores %7$d</string>
+    <string name="focus_result">Enfoque: %1$s en %2$d ms (código %3$s)</string>
+    <string name="af_before_capture">Autoenfocar antes de disparar</string>
+    <string name="settings">Ajustes de la cámara</string>
+    <string name="capture_target">Destino de la foto</string>
+    <string name="capture_target_ram">RAM de la cámara</string>
+    <string name="capture_target_card">Tarjeta</string>
+    <string name="full_press_af">AF al presionar a fondo</string>
+    <string name="full_press_af_on">Con AF (0)</string>
+    <string name="full_press_af_off">Sin AF (1)</string>
+    <string name="settings_reconnect_hint">El destino se aplica al conectar.</string>
+
+    <!-- Test 1 -->
+    <string name="test1_title">Prueba 1 · vista en vivo, autoenfoque y disparo</string>
+    <string name="test1_description">Vista en vivo continua con una captura periódica. Pasa con 15 fps o más, sin desconexiones y sin capturas fallidas.</string>
+    <string name="duration_minutes">Duración (min)</string>
+    <string name="interval_seconds">Intervalo entre capturas (s)</string>
+    <string name="start_test">Iniciar prueba</string>
+    <string name="stop_test">Detener prueba</string>
+    <string name="elapsed">Tiempo: %1$s / %2$s</string>
+    <string name="test1_fps">FPS promedio %1$.1f · peor ventana %2$.1f · lectura p95 %3$d ms · cuadros %4$d</string>
+    <string name="test1_captures">Capturas ok %1$d · fallidas %2$d · fallas de enfoque %3$d · desconexiones %4$d</string>
+    <string name="last_capture">Última captura: %1$s</string>
+    <string name="verdict">Resultado: %1$s</string>
+    <string name="output_dir">Resultados en: %1$s</string>
+    <string name="camera_required">Conecta la cámara en la pestaña Cámara antes de iniciar.</string>
+
+    <!-- Test 2 -->
+    <string name="test2_title">Prueba 2 · impresión por Wi-Fi sin diálogo</string>
+    <string name="test2_description">Conecta la tablet a la Wi-Fi directa de la Selphy, busca la impresora o escribe su IP, consulta el estado e imprime la carta de prueba.</string>
+    <string name="host">IP de la impresora</string>
+    <string name="port">Puerto</string>
+    <string name="path">Ruta</string>
+    <string name="discover">Buscar impresoras</string>
+    <string name="discovering">Buscando…</string>
+    <string name="query_status">Consultar estado</string>
+    <string name="format">Formato</string>
+    <string name="canvas">Lienzo</string>
+    <string name="media">Papel</string>
+    <string name="media_auto">Automático</string>
+    <string name="borderless">Sin bordes (media-col con márgenes en 0)</string>
+    <string name="scaling">Escalado</string>
+    <string name="scaling_omit">Omitir</string>
+    <string name="copies">Copias: %1$d</string>
+    <string name="print_chart">Imprimir carta de prueba</string>
+    <string name="print_last_capture">Imprimir última captura</string>
+    <string name="job_progress">Trabajo %1$d · %2$s · aceptado en %3$d ms · imprimiendo desde %4$s · terminado en %5$s</string>
+    <string name="job_reasons">Motivos: %1$s</string>
+    <string name="printer_errors">Errores detectados: %1$s</string>
+    <string name="not_yet">—</string>
+
+    <!-- Test 3 -->
+    <string name="test3_title">Prueba 3 · carga con la cámara en el hub</string>
+    <string name="test3_description">Conecta la cámara y el cargador al hub Power Delivery y deja la vista en vivo encendida. Pasa si la batería no baja más de 1 % en el tiempo objetivo.</string>
+    <string name="target_hours">Tiempo objetivo (h)</string>
+    <string name="sample_interval">Muestreo (s)</string>
+    <string name="battery_now">Ahora: %1$d %% · %2$s · %3$s · %4$s mA · %5$.1f °C</string>
+    <string name="battery_progress">Inicio %1$d %% → actual %2$d %% · %3$.1f %%/h · %4$d muestras</string>
+
+    <!-- Log -->
+    <string name="log_file">Archivo: %1$s</string>
+</resources>

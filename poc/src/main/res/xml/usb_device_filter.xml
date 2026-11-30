@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Canon (vendor id 0x04A9) devices exposing a still image (PTP) interface. -->
+    <usb-device vendor-id="1193" class="6" />
+    <usb-device vendor-id="1193" />
+</resources>
