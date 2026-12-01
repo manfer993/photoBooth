@@ -15,7 +15,7 @@
     <string name="camera_connecting">Conectando…</string>
     <string name="camera_connected">%1$s · firmware %2$s · batería %3$s</string>
     <string name="camera_error">Error: %1$s</string>
-    <string name="camera_hint_usb_refused">La cámara no acepta comandos por USB. Revisa en la cámara: Wi-Fi/NFC desactivado, cámara encendida, dial en M (no en video). Luego desconecta y vuelve a conectar el cable.</string>
+    <string name="camera_hint_usb_refused">La cámara no acepta comandos por USB. Si en la cámara aparece \"Err 70\", apágala y enciéndela (o quita el adaptador de corriente unos segundos) y toca Conectar. Si no hay error en la cámara, revisa: Wi-Fi/NFC desactivado, dial en M (no en video).</string>
     <string name="connect">Conectar</string>
     <string name="disconnect">Desconectar</string>
     <string name="start_live_view">Iniciar vista en vivo</string>
