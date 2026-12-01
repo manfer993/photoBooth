@@ -20,8 +20,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 data class SoakConfig(
-    val durationMinutes: Int = 30,
-    val captureIntervalSeconds: Int = 60,
+    val durationMinutes: Int = 5,
+    val captureIntervalSeconds: Int = 30,
     val autoFocusBeforeCapture: Boolean = true,
 )
 
@@ -39,6 +39,8 @@ data class SoakProgress(
     val focusFailures: Int = 0,
     val disconnections: Int = 0,
     val lastCapture: String = "",
+    /** Capture errors and disconnections, newest last, shown on screen and in the summary. */
+    val errors: List<String> = emptyList(),
     val verdict: String? = null,
     val outputDir: String = "",
 )
@@ -58,6 +60,7 @@ class SoakTestRunner(
     val progress: StateFlow<SoakProgress> = _progress.asStateFlow()
 
     private var job: Job? = null
+    private var runStartedAt = 0L
 
     fun start(config: SoakConfig) {
         if (job?.isActive == true) return
@@ -75,6 +78,7 @@ class SoakTestRunner(
         val eventsCsv = CsvWriter(File(dir, "events.csv"), listOf("time_ms", "event", "detail"))
         val totalSeconds = config.durationMinutes * 60L
         val startedAt = System.currentTimeMillis()
+        runStartedAt = startedAt
         _progress.value = SoakProgress(running = true, totalSeconds = totalSeconds, outputDir = dir.absolutePath)
         log.log("P1", "start $config -> ${dir.absolutePath}")
 
@@ -108,7 +112,12 @@ class SoakTestRunner(
                 val connected = state is CameraState.Connected
                 if (wasConnected && !connected) {
                     eventsCsv.row(System.currentTimeMillis(), "disconnect", state.toString())
-                    _progress.update { it.copy(disconnections = it.disconnections + 1) }
+                    _progress.update {
+                        it.copy(
+                            disconnections = it.disconnections + 1,
+                            errors = it.errors + "${formatElapsed(startedAt)} desconexión: ${(state as? CameraState.Error)?.message ?: state}",
+                        )
+                    }
                 } else if (!wasConnected && connected) {
                     eventsCsv.row(System.currentTimeMillis(), "connect", state.toString())
                 }
@@ -162,10 +171,22 @@ class SoakTestRunner(
             }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
-            csv.row(index, started, afStatus, afMs, "", "", System.currentTimeMillis() - started, 0, false, e.message)
-            _progress.update { it.copy(capturesFailed = it.capturesFailed + 1, lastCapture = "#$index ERROR ${e.message}") }
-            log.log("P1", "capture $index failed: ${e.message}")
+            val message = e.message + (e.cause?.message?.let { " ($it)" } ?: "")
+            csv.row(index, started, afStatus, afMs, "", "", System.currentTimeMillis() - started, 0, false, message)
+            _progress.update {
+                it.copy(
+                    capturesFailed = it.capturesFailed + 1,
+                    lastCapture = "#$index ERROR $message",
+                    errors = it.errors + "${formatElapsed(runStartedAt)} captura #$index (AF=$afStatus): $message",
+                )
+            }
+            log.log("P1", "capture $index failed: $message")
         }
+    }
+
+    private fun formatElapsed(since: Long): String {
+        val seconds = (System.currentTimeMillis() - since) / 1000
+        return "%d:%02d".format(seconds / 60, seconds % 60)
     }
 
     private fun verdict(p: SoakProgress, captures: Int): String {
@@ -188,7 +209,8 @@ class SoakTestRunner(
         Fallas de enfoque reportadas: ${p.focusFailures}
         Desconexiones: ${p.disconnections}
         Resultado: ${p.verdict}
-    """.trimIndent() + "\n"
+    """.trimIndent() + "\n" +
+        (if (p.errors.isEmpty()) "" else "Errores:\n" + p.errors.joinToString("\n") { "- $it" } + "\n")
 
     /** Groups frame samples in 10 second windows and writes one CSV row per window. */
     private class WindowAccumulator(start: Long, private val csv: CsvWriter) {

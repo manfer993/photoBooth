@@ -36,8 +36,8 @@ import com.manugrafias.photobooth.poc.tests.SoakConfig
 fun SoakScreen(graph: PocGraph) {
     val progress by graph.soakTest.progress.collectAsStateWithLifecycle()
     val cameraState by graph.camera.state.collectAsStateWithLifecycle()
-    var minutes by rememberSaveable { mutableStateOf("30") }
-    var interval by rememberSaveable { mutableStateOf("60") }
+    var minutes by rememberSaveable { mutableStateOf("5") }
+    var interval by rememberSaveable { mutableStateOf("30") }
     var autoFocus by rememberSaveable { mutableStateOf(true) }
 
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -69,8 +69,8 @@ fun SoakScreen(graph: PocGraph) {
                         onClick = {
                             graph.soakTest.start(
                                 SoakConfig(
-                                    durationMinutes = minutes.toIntOrNull()?.coerceAtLeast(1) ?: 30,
-                                    captureIntervalSeconds = interval.toIntOrNull()?.coerceAtLeast(10) ?: 60,
+                                    durationMinutes = minutes.toIntOrNull()?.coerceAtLeast(1) ?: 5,
+                                    captureIntervalSeconds = interval.toIntOrNull()?.coerceAtLeast(10) ?: 30,
                                     autoFocusBeforeCapture = autoFocus,
                                 ),
                             )
@@ -90,6 +90,10 @@ fun SoakScreen(graph: PocGraph) {
                     Text(stringResource(R.string.test1_fps, progress.liveViewFps, progress.worstWindowFps, progress.p95FetchMs.toInt(), progress.frames.toInt()))
                     Text(stringResource(R.string.test1_captures, progress.capturesOk, progress.capturesFailed, progress.focusFailures, progress.disconnections))
                     if (progress.lastCapture.isNotEmpty()) Text(stringResource(R.string.last_capture, progress.lastCapture))
+                    if (progress.errors.isNotEmpty()) {
+                        Text(stringResource(R.string.test1_errors), style = MaterialTheme.typography.titleSmall)
+                        progress.errors.forEach { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    }
                     Text(stringResource(R.string.output_dir, progress.outputDir), style = MaterialTheme.typography.bodySmall)
                 }
             }

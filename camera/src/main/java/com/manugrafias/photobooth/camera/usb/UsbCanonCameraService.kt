@@ -270,7 +270,14 @@ class UsbCanonCameraService(
             val extra = eos.takePendingObject() ?: break
             if (cfg.captureTarget == CaptureTarget.CAMERA_RAM) eos.transferComplete(extra.handle)
         }
-        if (liveViewActive) runCatching { eos.startLiveView() }
+        if (liveViewActive) {
+            // Protocol errors here are not fatal; USB errors must reach withCamera so the link is reset.
+            try {
+                eos.startLiveView()
+            } catch (e: PtpProtocolException) {
+                logger.log("LV: restart after capture failed: ${e.message}")
+            }
+        }
 
         CapturedPhoto(
             jpeg = jpeg,
