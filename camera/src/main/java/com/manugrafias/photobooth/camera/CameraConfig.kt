@@ -9,8 +9,11 @@ enum class CaptureTarget { CAMERA_RAM, MEMORY_CARD }
  */
 data class CameraConfig(
     val captureTarget: CaptureTarget = CaptureTarget.CAMERA_RAM,
-    /** Second parameter of RemoteReleaseOn for the full press (0 = camera runs AF, 1 = no AF). */
-    val fullPressAfParam: Int = 1,
+    /**
+     * Second parameter of RemoteReleaseOn for the full press (0 = camera runs AF, 1 = no AF).
+     * 0 matches libgphoto2's normal capture; with 1 a One Shot AF body may refuse to fire.
+     */
+    val fullPressAfParam: Int = 0,
     /** How long autofocus may take before it is reported as failed. */
     val autoFocusTimeoutMs: Long = 2_500,
     /** How long to wait for the camera to announce the captured image. */

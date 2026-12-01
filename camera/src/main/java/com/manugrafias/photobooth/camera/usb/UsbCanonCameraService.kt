@@ -252,11 +252,15 @@ class UsbCanonCameraService(
         }
 
         var image: EosEvent.ObjectAdded? = null
+        val seen = mutableListOf<String>()
         while (image == null) {
             if (System.currentTimeMillis() - startedAt > cfg.captureTimeoutMs) {
-                throw CameraException("No image after ${cfg.captureTimeoutMs} ms (camera could not focus?)")
+                logger.log("Capture: timeout, events while waiting: ${seen.joinToString().ifEmpty { "none" }}")
+                throw CameraException(
+                    "No image after ${cfg.captureTimeoutMs} ms (${seen.size} events; camera did not fire or could not focus?)",
+                )
             }
-            eos.pollEvents()
+            eos.pollEvents().forEach { if (seen.size < MAX_LOGGED_EVENTS) seen += describe(it) }
             image = nextJpeg(eos, cfg)
             if (image == null) Thread.sleep(POLL_SLEEP_MS)
         }
@@ -392,6 +396,7 @@ class UsbCanonCameraService(
         private const val POLL_SLEEP_MS = 50L
         private const val RECONNECT_DELAY_MS = 2_000L
         private const val RESET_SETTLE_MS = 500L
+        private const val MAX_LOGGED_EVENTS = 40
 
         fun isCanonCamera(device: UsbDevice): Boolean =
             device.vendorId == CANON_USB_VENDOR_ID && UsbPtpTransport.isPtpDevice(device)
