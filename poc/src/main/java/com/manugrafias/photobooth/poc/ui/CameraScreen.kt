@@ -119,7 +119,8 @@ fun CameraScreen(graph: PocGraph) {
                     ).forEach { (target, label) ->
                         FilterChip(
                             selected = config.captureTarget == target,
-                            onClick = { graph.cameraConfig.value = config.copy(captureTarget = target) },
+                            onClick = { controller.setCaptureTarget(target) },
+                            enabled = !ui.busy,
                             label = { Text(stringResource(label)) },
                         )
                     }
@@ -128,7 +129,6 @@ fun CameraScreen(graph: PocGraph) {
                     Text(stringResource(R.string.capture_target_active, stringResource(captureTargetLabel(active))), style = MaterialTheme.typography.bodySmall)
                 }
                 Text(stringResource(R.string.capture_target_sd_hint), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.settings_reconnect_hint), style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.full_press_af))
                 Buttons {
                     FilterChip(

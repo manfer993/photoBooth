@@ -249,6 +249,13 @@ class UsbCanonCameraService(
         logger.log("LV zoom -> $level code=${hex16(code)}")
     }
 
+    override suspend fun setCaptureTarget(target: CaptureTarget): CaptureTarget = withCamera { eos ->
+        val applied = applyCaptureTarget(eos, target)
+        cameraInfo = cameraInfo?.copy(captureTarget = applied)
+        publishConnected()
+        applied
+    }
+
     override suspend fun capture(): CapturedPhoto = withCamera { eos ->
         val cfg = config()
         eos.pollEvents()

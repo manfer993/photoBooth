@@ -35,6 +35,7 @@ class SwitchableCameraService(
     override suspend fun setFocusPoint(x: Float, y: Float) = current.setFocusPoint(x, y)
     override suspend fun setLiveViewZoom(level: Int) = current.setLiveViewZoom(level)
     override suspend fun capture() = current.capture()
+    override suspend fun setCaptureTarget(target: com.manugrafias.photobooth.camera.CaptureTarget) = current.setCaptureTarget(target)
 }
 
 class SwitchablePrinterService(

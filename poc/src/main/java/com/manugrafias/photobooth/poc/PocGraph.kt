@@ -46,7 +46,7 @@ class PocGraph(app: Application) {
     val printer = SwitchablePrinterService(ippPrinter, fakePrinter, useSimulatedHardware)
 
     val liveView = LiveViewPipeline(camera, scope, log)
-    val cameraController = CameraController(camera, lastCapture, outputRoot, log, scope)
+    val cameraController = CameraController(camera, cameraConfig, lastCapture, outputRoot, log, scope)
     val soakTest = SoakTestRunner(camera, liveView, outputRoot, log, scope)
     val battery = BatteryMonitor(app, outputRoot, camera.state, log, scope)
     val printTest = PrintTestController(

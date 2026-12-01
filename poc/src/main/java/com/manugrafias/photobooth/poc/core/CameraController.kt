@@ -3,7 +3,10 @@ package com.manugrafias.photobooth.poc.core
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.manugrafias.photobooth.camera.CameraConfig
 import com.manugrafias.photobooth.camera.CameraService
+import com.manugrafias.photobooth.camera.CameraState
+import com.manugrafias.photobooth.camera.CaptureTarget
 import com.manugrafias.photobooth.camera.CapturedPhoto
 import com.manugrafias.photobooth.camera.FocusResult
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +31,7 @@ data class CameraUiState(
 /** Manual camera actions of the "Cámara" tab. */
 class CameraController(
     private val camera: CameraService,
+    private val config: MutableStateFlow<CameraConfig>,
     private val lastCapture: MutableStateFlow<CapturedPhoto?>,
     private val outputRoot: File,
     private val log: PocLog,
@@ -52,6 +56,12 @@ class CameraController(
         camera.setFocusPoint(x, y)
         val result = camera.autoFocus()
         _state.update { it.copy(lastFocus = result) }
+    }
+
+    /** Saves the choice and, when the camera is connected, applies it right away. */
+    fun setCaptureTarget(target: CaptureTarget) = action("capture-target") {
+        config.value = config.value.copy(captureTarget = target)
+        if (camera.state.value is CameraState.Connected) camera.setCaptureTarget(target)
     }
 
     fun zoom(level: Int) = action("zoom") {

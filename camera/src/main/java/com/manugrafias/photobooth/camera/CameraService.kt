@@ -37,6 +37,9 @@ interface CameraService {
 
     /** Triggers the shutter and downloads the full resolution JPEG. */
     suspend fun capture(): CapturedPhoto
+
+    /** Changes where photos are kept, effective immediately. Returns the target actually applied. */
+    suspend fun setCaptureTarget(target: CaptureTarget): CaptureTarget
 }
 
 sealed interface CameraState {

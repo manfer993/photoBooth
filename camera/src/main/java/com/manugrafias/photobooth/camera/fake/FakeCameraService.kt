@@ -83,6 +83,8 @@ class FakeCameraService(
 
     override suspend fun setLiveViewZoom(level: Int) = Unit
 
+    override suspend fun setCaptureTarget(target: com.manugrafias.photobooth.camera.CaptureTarget) = target
+
     override suspend fun capture(): CapturedPhoto {
         requireConnected()
         val startedAt = System.currentTimeMillis()
