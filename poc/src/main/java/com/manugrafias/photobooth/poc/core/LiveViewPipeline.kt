@@ -127,7 +127,7 @@ class LiveViewPipeline(
 
     companion object {
         private const val FPS_WINDOW_MS = 2_000L
-        private const val NOT_READY_DELAY_MS = 10L
+        private const val NOT_READY_DELAY_MS = 50L
         private const val ERROR_DELAY_MS = 300L
     }
 }

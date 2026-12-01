@@ -50,7 +50,7 @@ class PtpSession(
                         logger.log("PTP: unexpected transaction id ${header.transactionId}, expected $transactionId")
                     }
                     val response = PtpResponse(header.code, PtpCodec.parseParams(payload), data)
-                    if (traceAll || !response.isOk) {
+                    if (traceAll || (!response.isOk && response.code !in QUIET_CODES)) {
                         val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000
                         logger.log(
                             "PTP ${PtpOp.name(code)}(${params.joinToString { "0x%X".format(it) }}) -> " +
@@ -122,5 +122,8 @@ class PtpSession(
         private const val SCRATCH_SIZE = 512 * 1024
         private const val MAX_CONTAINER_SIZE = 200 * 1024 * 1024
         private const val MAX_EMPTY_READS = 4
+
+        /** Expected "try again" answers while live view starts; not worth logging. */
+        private val QUIET_CODES = setOf(PtpResponseCode.CANON_NOT_READY, PtpResponseCode.DEVICE_BUSY)
     }
 }

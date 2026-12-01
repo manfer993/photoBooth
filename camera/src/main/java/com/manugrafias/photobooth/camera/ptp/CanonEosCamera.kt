@@ -81,9 +81,18 @@ class CanonEosCamera(
     }
 
     fun startLiveView() {
-        // EVF mode is not writable on every body; ignore failures and rely on the output device.
-        runCatching { setProperty(EosProp.EVF_MODE, 1) }
+        // Like libgphoto2, only touch EVF mode when the body reported that property.
+        if (EosProp.EVF_MODE in properties) {
+            logger.log("LV: EVFMode=${properties[EosProp.EVF_MODE]} -> 1")
+            if (properties[EosProp.EVF_MODE] != 1L) setProperty(EosProp.EVF_MODE, 1)
+        } else {
+            logger.log("LV: EVFMode not reported by camera, skipping")
+        }
+        logger.log("LV: EVFOutputDevice=${properties[EosProp.EVF_OUTPUT_DEVICE]} -> PC")
         setProperty(EosProp.EVF_OUTPUT_DEVICE, EosProp.EVF_OUTPUT_PC)
+        // Give the camera time to raise the mirror before the first frame request.
+        Thread.sleep(LIVE_VIEW_SETTLE_MS)
+        pollEvents()
     }
 
     fun stopLiveView() {
@@ -92,7 +101,8 @@ class CanonEosCamera(
 
     /** Returns the current live view JPEG, or null when the camera has no frame ready. */
     fun liveViewFrame(): ByteArray? {
-        val response = ptp.transaction(PtpOp.EOS_GET_VIEWFINDER_DATA, intArrayOf(0x00200000, 0, 0))
+        // libgphoto2 sends a single parameter; extra ones are not accepted by every body.
+        val response = ptp.transaction(PtpOp.EOS_GET_VIEWFINDER_DATA, intArrayOf(0x00200000))
         return when {
             response.isOk -> response.data?.let(EosLiveViewParser::extractJpeg)
             response.code == PtpResponseCode.CANON_NOT_READY ||
@@ -141,6 +151,7 @@ class CanonEosCamera(
     companion object {
         private const val SESSION_ID = 1
         private const val DOWNLOAD_TIMEOUT_MS = 15_000
+        private const val LIVE_VIEW_SETTLE_MS = 500L
 
         private val REQUIRED_OPS = listOf(
             PtpOp.EOS_SET_REMOTE_MODE,
