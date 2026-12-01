@@ -35,6 +35,42 @@ class EosParsersTest {
     }
 
     @Test
+    fun `request object transfer 64 announces a jpeg in camera ram`() {
+        // 52 byte record as sent by the EOS 800D / T7i after a capture to RAM.
+        val name = "IMG_0042.JPG".toByteArray()
+        val record = le(52) {
+            putInt(52); putInt(EosEventType.REQUEST_OBJECT_TRANSFER64); putInt(0x9000042); putInt(0)
+            putShort(PTP_FORMAT_JPEG.toShort()); putShort(0)
+            position(0x24); put(name); put(0)
+        }
+
+        val event = EosEventParser.parse(record).single() as EosEvent.ObjectAdded
+
+        assertEquals(0x9000042, event.handle)
+        assertEquals("IMG_0042.JPG", event.fileName)
+        assertEquals(true, event.isJpeg)
+    }
+
+    @Test
+    fun `object without readable name is still treated as a candidate`() {
+        val record = le(24) { putInt(24); putInt(EosEventType.REQUEST_OBJECT_TRANSFER64); putInt(7) }
+        val event = EosEventParser.parse(record).single() as EosEvent.ObjectAdded
+        assertNull(event.fileName)
+        assertNull(event.isJpeg)
+    }
+
+    @Test
+    fun `raw files are not jpeg`() {
+        val name = "IMG_0042.CR2".toByteArray()
+        val record = le(52) {
+            putInt(52); putInt(EosEventType.REQUEST_OBJECT_TRANSFER64); putInt(8); putInt(0)
+            putShort(0xB103.toShort()); putShort(0)
+            position(0x24); put(name); put(0)
+        }
+        assertEquals(false, (EosEventParser.parse(record).single() as EosEvent.ObjectAdded).isJpeg)
+    }
+
+    @Test
     fun `stops at malformed record`() {
         val broken = le(8) { putInt(400); putInt(EosEventType.PROP_VALUE_CHANGED) }
         assertTrue(EosEventParser.parse(broken).isEmpty())

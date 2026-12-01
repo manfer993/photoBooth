@@ -2,8 +2,19 @@ package com.manugrafias.photobooth.camera.ptp
 
 /** One record of the EOS_GetEvent data phase. */
 sealed interface EosEvent {
-    /** A new image is available on the camera (card or RAM). */
-    data class ObjectAdded(val handle: Int, val type: Int, val fileName: String?) : EosEvent
+    /**
+     * A new image is available on the camera (card or RAM). [format] is the PTP object format
+     * code when the record carries it (0x3801 = JPEG).
+     */
+    data class ObjectAdded(val handle: Int, val type: Int, val fileName: String?, val format: Int? = null) : EosEvent {
+        val isJpeg: Boolean?
+            get() = when {
+                format == PTP_FORMAT_JPEG -> true
+                fileName != null -> fileName.endsWith(".JPG", ignoreCase = true) || fileName.endsWith(".JPEG", ignoreCase = true)
+                format != null && format != 0 -> false
+                else -> null
+            }
+    }
 
     data class PropertyChanged(val property: Int, val value: Long, val raw: ByteArray) : EosEvent {
         override fun equals(other: Any?) =
@@ -12,7 +23,7 @@ sealed interface EosEvent {
         override fun hashCode() = 31 * property + value.hashCode()
     }
 
-    data class Other(val type: Int, val size: Int) : EosEvent
+    class Other(val type: Int, val size: Int, val raw: ByteArray = ByteArray(0)) : EosEvent
 }
 
 /**
@@ -21,8 +32,16 @@ sealed interface EosEvent {
  */
 object EosEventParser {
     private const val OBJECT_HANDLE_OFFSET = 8
-    private const val OBJECT_NAME_OFFSET = 0x28
-    private const val OBJECT64_NAME_OFFSET = 0x2C
+    private const val OBJECT_FORMAT_OFFSET = 0x10
+    private val FILE_NAME = Regex("^[A-Za-z0-9_]{1,16}\\.[A-Za-z0-9]{3,4}$")
+
+    /** Record types announcing an image the host can download. */
+    private val OBJECT_READY_TYPES = setOf(
+        EosEventType.OBJECT_ADDED_EX,
+        EosEventType.REQUEST_OBJECT_TRANSFER,
+        EosEventType.OBJECT_ADDED_EX64,
+        EosEventType.REQUEST_OBJECT_TRANSFER64,
+    )
 
     fun parse(data: ByteArray): List<EosEvent> {
         val events = mutableListOf<EosEvent>()
@@ -34,22 +53,38 @@ object EosEventParser {
             if (size < 8 || type == 0 || offset + size > data.size) break
             val record = data.copyOfRange(offset, offset + size)
             events += when (type) {
-                EosEventType.OBJECT_ADDED_EX, EosEventType.REQUEST_OBJECT_TRANSFER ->
-                    objectAdded(record, type, OBJECT_NAME_OFFSET)
-                EosEventType.OBJECT_ADDED_EX64 -> objectAdded(record, type, OBJECT64_NAME_OFFSET)
+                in OBJECT_READY_TYPES -> objectAdded(record, type)
                 EosEventType.PROP_VALUE_CHANGED -> propertyChanged(record)
-                else -> EosEvent.Other(type, size)
+                else -> EosEvent.Other(type, size, record)
             }
             offset += size
         }
         return events
     }
 
-    private fun objectAdded(record: ByteArray, type: Int, nameOffset: Int): EosEvent {
-        if (record.size < OBJECT_HANDLE_OFFSET + 4) return EosEvent.Other(type, record.size)
+    private fun objectAdded(record: ByteArray, type: Int): EosEvent {
+        if (record.size < OBJECT_HANDLE_OFFSET + 4) return EosEvent.Other(type, record.size, record)
         val handle = PtpReader(record, OBJECT_HANDLE_OFFSET).i32()
-        val name = if (record.size > nameOffset) cString(record, nameOffset) else null
-        return EosEvent.ObjectAdded(handle, type, name?.takeIf { it.isNotBlank() })
+        val format = if (record.size >= OBJECT_FORMAT_OFFSET + 2) PtpReader(record, OBJECT_FORMAT_OFFSET).u16() else null
+        return EosEvent.ObjectAdded(handle, type, findFileName(record), format)
+    }
+
+    /**
+     * The file name offset differs between record versions (32 and 64 bit), so look for the
+     * first null terminated `NAME.EXT` string after the fixed fields instead of trusting an offset.
+     */
+    private fun findFileName(record: ByteArray): String? {
+        var start = OBJECT_FORMAT_OFFSET
+        while (start < record.size) {
+            var end = start
+            while (end < record.size && record[end] in 0x20..0x7E) end++
+            if (end > start && end < record.size && record[end] == 0.toByte()) {
+                val candidate = String(record, start, end - start, Charsets.US_ASCII)
+                if (FILE_NAME.matches(candidate)) return candidate
+            }
+            start = maxOf(end, start) + 1
+        }
+        return null
     }
 
     private fun propertyChanged(record: ByteArray): EosEvent {
@@ -60,11 +95,6 @@ object EosEventParser {
         return EosEvent.PropertyChanged(property, value, record.copyOfRange(12, record.size))
     }
 
-    private fun cString(bytes: ByteArray, offset: Int): String {
-        var end = offset
-        while (end < bytes.size && bytes[end] != 0.toByte()) end++
-        return String(bytes, offset, end - offset, Charsets.US_ASCII)
-    }
 }
 
 /** Extracts the JPEG frame from an EOS_GetViewFinderData payload. */

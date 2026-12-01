@@ -22,6 +22,7 @@ import com.manugrafias.photobooth.camera.FocusStatus
 import com.manugrafias.photobooth.camera.ptp.CANON_USB_VENDOR_ID
 import com.manugrafias.photobooth.camera.ptp.CanonEosCamera
 import com.manugrafias.photobooth.camera.ptp.EosEvent
+import com.manugrafias.photobooth.camera.ptp.EosEventType
 import com.manugrafias.photobooth.camera.ptp.EosProp
 import com.manugrafias.photobooth.camera.ptp.PtpIoException
 import com.manugrafias.photobooth.camera.ptp.PtpLogger
@@ -145,6 +146,7 @@ class UsbCanonCameraService(
                 eos.open()
             }
             eos.setCaptureToHost(config().captureTarget == CaptureTarget.CAMERA_RAM)
+            releaseStaleObjects(eos, config())
             device = usbDevice
             transport = usbTransport
             camera = eos
@@ -204,14 +206,18 @@ class UsbCanonCameraService(
         val diagnostics = mutableListOf<String>()
         val code = eos.releaseOn(STAGE_HALF, 0)
         var focusInfoSeen = false
+        var afResultSeen = false
         if (code == PtpResponseCode.OK) {
             val deadline = startedAt + config().autoFocusTimeoutMs
-            while (!focusInfoSeen && System.currentTimeMillis() < deadline) {
+            while (!focusInfoSeen && !afResultSeen && System.currentTimeMillis() < deadline) {
                 eos.pollEvents().forEach { event ->
                     diagnostics += describe(event)
                     if (event is EosEvent.PropertyChanged && event.property == EosProp.FOCUS_INFO_EX) focusInfoSeen = true
+                    // Newer bodies report the end of AF with an AfResult event; its payload is logged
+                    // so phase 0 can tell a locked focus from a failed one.
+                    if (event is EosEvent.Other && event.type == EosEventType.AF_RESULT) afResultSeen = true
                 }
-                if (!focusInfoSeen) Thread.sleep(POLL_SLEEP_MS)
+                if (!focusInfoSeen && !afResultSeen) Thread.sleep(POLL_SLEEP_MS)
             }
         }
         eos.releaseOff(STAGE_HALF)
@@ -221,7 +227,7 @@ class UsbCanonCameraService(
             else -> FocusStatus.UNKNOWN
         }
         FocusResult(status, System.currentTimeMillis() - startedAt, code, diagnostics).also {
-            logger.log("AF: ${it.status} ${it.durationMs}ms code=${hex16(code)} events=${diagnostics.size}")
+            logger.log("AF: ${it.status} ${it.durationMs}ms code=${hex16(code)} events: ${diagnostics.joinToString().ifEmpty { "none" }}")
         }
     }
 
@@ -241,7 +247,7 @@ class UsbCanonCameraService(
     override suspend fun capture(): CapturedPhoto = withCamera { eos ->
         val cfg = config()
         eos.pollEvents()
-        eos.clearPendingObjects()
+        releaseStaleObjects(eos, cfg)
         val startedAt = System.currentTimeMillis()
 
         val pressCode = eos.releaseOn(STAGE_FULL, cfg.fullPressAfParam)
@@ -296,14 +302,26 @@ class UsbCanonCameraService(
         }
     }
 
+    /**
+     * Images announced before this capture (e.g. left in camera RAM by an earlier session) are
+     * released; otherwise the camera buffer fills up and the body stops responding (Err 70).
+     */
+    private fun releaseStaleObjects(eos: CanonEosCamera, cfg: CameraConfig) {
+        while (true) {
+            val stale = eos.takePendingObject() ?: break
+            logger.log("Capture: releasing stale object 0x%X %s".format(stale.handle, stale.fileName))
+            if (cfg.captureTarget == CaptureTarget.CAMERA_RAM) eos.transferComplete(stale.handle)
+        }
+    }
+
     private fun nextJpeg(eos: CanonEosCamera, cfg: CameraConfig): EosEvent.ObjectAdded? {
         while (true) {
             val candidate = eos.takePendingObject() ?: return null
-            val name = candidate.fileName
-            if (name == null || name.endsWith(".JPG", ignoreCase = true) || name.endsWith(".JPEG", ignoreCase = true)) {
-                return candidate
-            }
-            logger.log("Capture: skipping non JPEG object $name")
+            logger.log("Capture: object 0x%X type=%s name=%s format=%s".format(
+                candidate.handle, hex16(candidate.type), candidate.fileName, candidate.format?.let(::hex16),
+            ))
+            if (candidate.isJpeg != false) return candidate
+            logger.log("Capture: skipping non JPEG object ${candidate.fileName}")
             if (cfg.captureTarget == CaptureTarget.CAMERA_RAM) eos.transferComplete(candidate.handle)
         }
     }
@@ -386,7 +404,7 @@ class UsbCanonCameraService(
     private fun describe(event: EosEvent): String = when (event) {
         is EosEvent.PropertyChanged -> "prop ${hex16(event.property)}=${event.value} raw=${event.raw.toHex(32)}"
         is EosEvent.ObjectAdded -> "object 0x%X %s".format(event.handle, event.fileName)
-        is EosEvent.Other -> "event ${hex16(event.type)} size=${event.size}"
+        is EosEvent.Other -> "event ${hex16(event.type)} size=${event.size} raw=${event.raw.toHex(64)}"
     }
 
     companion object {

@@ -8,6 +8,7 @@ import com.manugrafias.photobooth.poc.core.FrameSample
 import com.manugrafias.photobooth.poc.core.LiveViewPipeline
 import com.manugrafias.photobooth.poc.core.PocLog
 import com.manugrafias.photobooth.poc.core.timestampForFiles
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -152,7 +153,7 @@ class SoakTestRunner(
 
     private suspend fun captureOnce(index: Int, config: SoakConfig, dir: File, csv: CsvWriter, windows: WindowAccumulator) {
         val started = System.currentTimeMillis()
-        windows.markCapture()
+        windows.startCapture()
         var afStatus = "skipped"
         var afMs = 0L
         try {
@@ -169,8 +170,9 @@ class SoakTestRunner(
             _progress.update {
                 it.copy(capturesOk = it.capturesOk + 1, lastCapture = "#$index AF=$afStatus ${afMs}ms, total ${t.totalMs}ms, ${photo.jpeg.size / 1024} KB")
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
             val message = e.message + (e.cause?.message?.let { " ($it)" } ?: "")
             csv.row(index, started, afStatus, afMs, "", "", System.currentTimeMillis() - started, 0, false, message)
             _progress.update {
@@ -181,6 +183,8 @@ class SoakTestRunner(
                 )
             }
             log.log("P1", "capture $index failed: $message")
+        } finally {
+            windows.endCapture()
         }
     }
 
@@ -221,6 +225,7 @@ class SoakTestRunner(
         private var maxGap = 0L
         private var lastFrameAt = start
         private var hadCapture = false
+        private var captureActive = false
         private val cleanFps = mutableListOf<Double>()
         private val fetchTimes = ArrayList<Long>()
 
@@ -234,8 +239,16 @@ class SoakTestRunner(
             fetchTimes += sample.fetchMs
         }
 
+        /** Live view pauses while a capture runs; every window it overlaps is excluded from the average. */
         @Synchronized
-        fun markCapture() {
+        fun startCapture() {
+            captureActive = true
+            hadCapture = true
+        }
+
+        @Synchronized
+        fun endCapture() {
+            captureActive = false
             hadCapture = true
         }
 
@@ -252,7 +265,7 @@ class SoakTestRunner(
             fetchSum = 0
             fetchMax = 0
             maxGap = 0
-            hadCapture = false
+            hadCapture = captureActive
         }
 
         @Synchronized

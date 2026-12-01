@@ -79,7 +79,12 @@ object EosEventType {
     const val PROP_VALUE_CHANGED = 0xC189
     const val AVAIL_LIST_CHANGED = 0xC18A
     const val CAMERA_STATUS_CHANGED = 0xC18B
+    const val STORAGE_INFO_CHANGED = 0xC185
+    const val AF_RESULT = 0xC1A3
     const val OBJECT_ADDED_EX64 = 0xC1A7
+
+    /** Newer bodies (e.g. EOS 800D / T7i) announce a capture to RAM with this event. */
+    const val REQUEST_OBJECT_TRANSFER64 = 0xC1A9
 }
 
 /** Canon EOS device properties. */
@@ -98,5 +103,8 @@ object EosProp {
 }
 
 const val CANON_USB_VENDOR_ID = 0x04A9
+
+/** PTP object format code of EXIF/JPEG images. */
+const val PTP_FORMAT_JPEG = 0x3801
 
 fun hex16(value: Int): String = "0x%04X".format(value and 0xFFFF)
