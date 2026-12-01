@@ -39,7 +39,7 @@
 
     <!-- Test 1 -->
     <string name="test1_title">Prueba 1 · vista en vivo, autoenfoque y disparo</string>
-    <string name="test1_description">Vista en vivo continua con una captura periódica (por defecto 5 min, una cada 30 s). Pasa con 15 fps o más, sin desconexiones y sin capturas fallidas.</string>
+    <string name="test1_description">Vista en vivo continua con una captura periódica (por defecto 2 min, una cada 30 s). Pasa con 15 fps o más, sin desconexiones y sin capturas fallidas.</string>
     <string name="test1_errors">Errores</string>
     <string name="duration_minutes">Duración (min)</string>
     <string name="interval_seconds">Intervalo entre capturas (s)</string>

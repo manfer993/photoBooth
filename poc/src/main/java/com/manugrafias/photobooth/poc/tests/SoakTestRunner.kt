@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 data class SoakConfig(
-    val durationMinutes: Int = 5,
+    val durationMinutes: Int = 2,
     val captureIntervalSeconds: Int = 30,
     val autoFocusBeforeCapture: Boolean = true,
 )

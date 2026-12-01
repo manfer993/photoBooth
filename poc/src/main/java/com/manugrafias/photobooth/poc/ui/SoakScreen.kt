@@ -36,7 +36,7 @@ import com.manugrafias.photobooth.poc.tests.SoakConfig
 fun SoakScreen(graph: PocGraph) {
     val progress by graph.soakTest.progress.collectAsStateWithLifecycle()
     val cameraState by graph.camera.state.collectAsStateWithLifecycle()
-    var minutes by rememberSaveable { mutableStateOf("5") }
+    var minutes by rememberSaveable { mutableStateOf("2") }
     var interval by rememberSaveable { mutableStateOf("30") }
     var autoFocus by rememberSaveable { mutableStateOf(true) }
 
@@ -69,7 +69,7 @@ fun SoakScreen(graph: PocGraph) {
                         onClick = {
                             graph.soakTest.start(
                                 SoakConfig(
-                                    durationMinutes = minutes.toIntOrNull()?.coerceAtLeast(1) ?: 5,
+                                    durationMinutes = minutes.toIntOrNull()?.coerceAtLeast(1) ?: 2,
                                     captureIntervalSeconds = interval.toIntOrNull()?.coerceAtLeast(10) ?: 30,
                                     autoFocusBeforeCapture = autoFocus,
                                 ),

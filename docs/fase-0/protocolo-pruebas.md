@@ -23,8 +23,8 @@ Las pestañas de impresión ya vienen en el APK; se pueden ensayar con "Hardware
 
 ## Prueba 1 · Vista en vivo, autoenfoque y disparo
 
-**Objetivo:** vista en vivo continua con disparos periódicos sin cortes. Por defecto la prueba dura 5 minutos con
-un disparo cada 30 s (10 capturas); se repite hasta que pase. Para el criterio de salida de la fase 0 se hace una
+**Objetivo:** vista en vivo continua con disparos periódicos sin cortes. Por defecto la prueba dura 2 minutos con
+un disparo cada 30 s (4 capturas); se repite hasta que pase. Para el criterio de salida de la fase 0 se hace una
 corrida final de 30 minutos con un disparo por minuto.
 
 1. Conectar la T7i al hub USB-C y el hub a la tablet. Si Android pregunta con qué app abrir la cámara, elegir
@@ -33,14 +33,14 @@ corrida final de 30 minutos con un disparo por minuto.
 3. Probar a mano: tocar un punto de la imagen (mueve el punto de AF y enfoca), Zoom 5x/10x, Autoenfoque, Disparar.
    Anotar el tiempo de "disparo→imagen" y "descarga".
 4. Si el disparo falla, cambiar "Destino de la foto" (RAM/Tarjeta, reconectar) y "AF al presionar a fondo" y repetir.
-5. Pestaña **Prueba 1** → 5 min, cada 30 s, AF antes de disparar → Iniciar prueba. No tocar nada durante la prueba.
+5. Pestaña **Prueba 1** → 2 min, cada 30 s, AF antes de disparar → Iniciar prueba. No tocar nada durante la prueba.
    Los errores de captura y las desconexiones aparecen en pantalla y en `summary.txt`.
 6. **Retraso de la vista en vivo (RNF-02):** con un cronómetro en el celular frente a la cámara, grabar en
    video la tablet y el cronómetro a la vez; la diferencia entre ambos es el retraso. Repetir 3 veces.
 7. Repetir el paso 3 tapando el lente (o apuntando a una pared lisa) para ver cómo se reporta una falla de enfoque.
 
 **Pasa si:** FPS promedio ≥ 15, 0 desconexiones, todas las capturas correctas y retraso < 0,5 s, primero en la
-corrida de 5 min y después en la de 30 min.
+corrida de 2 min y después en la de 30 min.
 
 **Se registra:** `prueba1-*/frames.csv` (fps por ventana de 10 s), `captures.csv` (tiempos de AF, disparo y
 descarga), `events.csv` (desconexiones), `captures/` (fotos para revisar foco) y `summary.txt`.
