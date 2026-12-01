@@ -6,7 +6,13 @@ sealed interface EosEvent {
      * A new image is available on the camera (card or RAM). [format] is the PTP object format
      * code when the record carries it (0x3801 = JPEG).
      */
-    data class ObjectAdded(val handle: Int, val type: Int, val fileName: String?, val format: Int? = null) : EosEvent {
+    data class ObjectAdded(
+        val handle: Int,
+        val type: Int,
+        val fileName: String?,
+        val format: Int? = null,
+        val raw: ByteArray = ByteArray(0),
+    ) : EosEvent {
         /** Images held in the camera buffer for the host must be released with TransferComplete. */
         val needsTransferComplete: Boolean
             get() = type == EosEventType.REQUEST_OBJECT_TRANSFER || type == EosEventType.REQUEST_OBJECT_TRANSFER64
@@ -70,7 +76,7 @@ object EosEventParser {
         if (record.size < OBJECT_HANDLE_OFFSET + 4) return EosEvent.Other(type, record.size, record)
         val handle = PtpReader(record, OBJECT_HANDLE_OFFSET).i32()
         val format = if (record.size >= OBJECT_FORMAT_OFFSET + 2) PtpReader(record, OBJECT_FORMAT_OFFSET).u16() else null
-        return EosEvent.ObjectAdded(handle, type, findFileName(record), format)
+        return EosEvent.ObjectAdded(handle, type, findFileName(record), format, record)
     }
 
     /**

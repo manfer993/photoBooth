@@ -17,7 +17,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 data class SoakConfig(
@@ -157,6 +159,10 @@ class SoakTestRunner(
         var afStatus = "skipped"
         var afMs = 0L
         try {
+            if (camera.state.value !is CameraState.Connected) {
+                // Give the automatic reconnection a chance before counting the capture as failed.
+                withTimeoutOrNull(RECONNECT_WAIT_MS) { camera.state.first { it is CameraState.Connected } }
+            }
             if (config.autoFocusBeforeCapture) {
                 val focus = camera.autoFocus()
                 afStatus = focus.status.name
@@ -288,5 +294,6 @@ class SoakTestRunner(
 
     companion object {
         const val TARGET_FPS = 15
+        private const val RECONNECT_WAIT_MS = 20_000L
     }
 }

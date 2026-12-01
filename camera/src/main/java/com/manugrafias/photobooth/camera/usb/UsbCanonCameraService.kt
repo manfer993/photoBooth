@@ -78,6 +78,10 @@ class UsbCanonCameraService(
     private var lastEventPollAt = 0L
     private var keepAliveJob: Job? = null
     private var permissionRequest: CompletableDeferred<Boolean>? = null
+    private var reconnectJob: Job? = null
+
+    /** Images already downloaded and released; the camera may announce them again (SD + tablet). */
+    private val completedHandles = mutableSetOf<Int>()
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -274,12 +278,12 @@ class UsbCanonCameraService(
         val announcedAt = System.currentTimeMillis()
         val jpeg = eos.download(image.handle)
         if (image.needsTransferComplete) eos.transferComplete(image.handle)
+        completedHandles += image.handle
         val downloadedAt = System.currentTimeMillis()
 
         // Release any extra object (e.g. a RAW file) so the camera buffer does not fill up.
         while (true) {
-            val extra = eos.takePendingObject() ?: break
-            if (extra.needsTransferComplete) eos.transferComplete(extra.handle)
+            release(eos, eos.takePendingObject() ?: break, "extra")
         }
         if (liveViewActive) {
             // Protocol errors here are not fatal; USB errors must reach withCamera so the link is reset.
@@ -323,18 +327,34 @@ class UsbCanonCameraService(
 
     private fun releaseStaleObjects(eos: CanonEosCamera) {
         while (true) {
-            val stale = eos.takePendingObject() ?: break
-            logger.log("Capture: releasing stale object 0x%X %s".format(stale.handle, stale.fileName))
-            if (stale.needsTransferComplete) eos.transferComplete(stale.handle)
+            release(eos, eos.takePendingObject() ?: break, "stale")
         }
+    }
+
+    /** Releases an image the booth will not download; never sends TransferComplete twice. */
+    private fun release(eos: CanonEosCamera, obj: EosEvent.ObjectAdded, reason: String) {
+        val duplicate = obj.handle in completedHandles
+        logger.log(
+            "Capture: release $reason object 0x%X type=%s name=%s duplicate=%s transferComplete=%s raw=%s".format(
+                obj.handle, hex16(obj.type), obj.fileName, duplicate, obj.needsTransferComplete && !duplicate, obj.raw.toHex(64),
+            ),
+        )
+        if (duplicate) return
+        if (obj.needsTransferComplete) eos.transferComplete(obj.handle)
+        completedHandles += obj.handle
     }
 
     private fun nextJpeg(eos: CanonEosCamera): EosEvent.ObjectAdded? {
         while (true) {
             val candidate = eos.takePendingObject() ?: return null
-            logger.log("Capture: object 0x%X type=%s name=%s format=%s".format(
-                candidate.handle, hex16(candidate.type), candidate.fileName, candidate.format?.let(::hex16),
+            logger.log("Capture: object 0x%X type=%s name=%s format=%s raw=%s".format(
+                candidate.handle, hex16(candidate.type), candidate.fileName, candidate.format?.let(::hex16), candidate.raw.toHex(64),
             ))
+            if (candidate.handle in completedHandles) {
+                // A repeated announcement of an image already downloaded is not the new photo.
+                logger.log("Capture: ignoring repeated announcement of 0x%X".format(candidate.handle))
+                continue
+            }
             if (candidate.isJpeg != false) return candidate
             logger.log("Capture: skipping non JPEG object ${candidate.fileName}")
             if (candidate.needsTransferComplete) eos.transferComplete(candidate.handle)
@@ -383,18 +403,32 @@ class UsbCanonCameraService(
         val lostDevice = device
         clearConnection()
         _state.value = CameraState.Error(reason)
-        if (autoReconnect && lostDevice != null) {
-            scope.launch {
-                delay(RECONNECT_DELAY_MS)
-                if (usbManager.deviceList.values.any { it.deviceName == lostDevice.deviceName }) {
-                    logger.log("Camera: device still attached, reconnecting")
-                    runCatching { connect() }
+        if (autoReconnect && lostDevice != null) scheduleReconnect(lostDevice.deviceName)
+    }
+
+    /** RNF-06: keep trying while the camera stays attached (it may need a few seconds to recover). */
+    private fun scheduleReconnect(deviceName: String) {
+        reconnectJob?.cancel()
+        reconnectJob = scope.launch {
+            RECONNECT_DELAYS_MS.forEachIndexed { attempt, wait ->
+                delay(wait)
+                if (camera != null) return@launch
+                if (usbManager.deviceList.values.none { it.deviceName == deviceName }) {
+                    logger.log("Camera: device detached, waiting for it to be plugged again")
+                    return@launch
+                }
+                logger.log("Camera: reconnect attempt ${attempt + 1}/${RECONNECT_DELAYS_MS.size}")
+                if (runCatching { connect() }.isSuccess) {
+                    logger.log("Camera: reconnected")
+                    return@launch
                 }
             }
+            logger.log("Camera: could not reconnect; turn the camera off and on (check for Err 70)")
         }
     }
 
     private fun clearConnection() {
+        completedHandles.clear()
         camera = null
         transport = null
         device = null
@@ -427,7 +461,7 @@ class UsbCanonCameraService(
         private const val STAGE_HALF = 1
         private const val STAGE_FULL = 3
         private const val POLL_SLEEP_MS = 50L
-        private const val RECONNECT_DELAY_MS = 2_000L
+        private val RECONNECT_DELAYS_MS = listOf(2_000L, 4_000L, 8_000L, 15_000L, 30_000L)
         private const val RESET_SETTLE_MS = 500L
         private const val MAX_LOGGED_EVENTS = 40
 
