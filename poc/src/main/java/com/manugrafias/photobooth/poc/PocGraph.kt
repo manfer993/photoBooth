@@ -8,6 +8,7 @@ import com.manugrafias.photobooth.camera.usb.UsbCanonCameraService
 import com.manugrafias.photobooth.poc.core.CameraController
 import com.manugrafias.photobooth.poc.core.LiveViewPipeline
 import com.manugrafias.photobooth.poc.core.PocLog
+import com.manugrafias.photobooth.poc.core.ResultsExporter
 import com.manugrafias.photobooth.poc.core.SwitchableCameraService
 import com.manugrafias.photobooth.poc.core.SwitchablePrinterService
 import com.manugrafias.photobooth.poc.tests.BatteryMonitor
@@ -30,6 +31,7 @@ class PocGraph(app: Application) {
     /** App specific external storage: readable with `adb pull /sdcard/Android/data/<pkg>/files`. */
     val outputRoot: File = app.getExternalFilesDir(null) ?: app.filesDir
     val log = PocLog(File(outputRoot, "logs"))
+    val exporter = ResultsExporter(app, outputRoot, log)
 
     val useSimulatedHardware = MutableStateFlow(false)
     val cameraConfig = MutableStateFlow(CameraConfig())

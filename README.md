@@ -40,7 +40,9 @@ Requisitos: JDK 17 y Android SDK (plataforma 35). Con Android Studio basta abrir
 adb install -r poc/build/outputs/apk/release/poc-release.apk
 ```
 
-Los resultados de cada prueba quedan en el almacenamiento de la app y se copian al computador con:
+Los resultados de cada prueba quedan en el almacenamiento de la app. En la pestaña **Registro**, "Exportar resultados"
+los empaqueta en un ZIP en `Descargas/PhotoBooth` (visible con la app Archivos) y permite compartirlo. Con depuración
+USB también se pueden copiar con:
 
 ```bash
 adb pull /sdcard/Android/data/com.manugrafias.photobooth.poc/files ./resultados-fase0

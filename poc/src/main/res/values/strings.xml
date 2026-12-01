@@ -87,4 +87,11 @@
 
     <!-- Log -->
     <string name="log_file">Archivo: %1$s</string>
+    <string name="export_results">Exportar resultados</string>
+    <string name="export_with_photos">Exportar con fotos</string>
+    <string name="exporting">Exportando…</string>
+    <string name="export_done">Guardado en Descargas/PhotoBooth/%1$s (%2$d archivos)</string>
+    <string name="export_failed">No se pudo exportar: %1$s</string>
+    <string name="share">Compartir</string>
+    <string name="share_title">Compartir resultados de la fase 0</string>
 </resources>

@@ -2,6 +2,8 @@
 
 Las tres pruebas se hacen con el equipo real y deciden si la arquitectura (opción A) se sostiene. Cada una
 deja sus resultados en `/sdcard/Android/data/com.manugrafias.photobooth.poc/files/` (CSV + `summary.txt`).
+Para sacarlos sin computador: pestaña **Registro** → "Exportar resultados" (o "Exportar con fotos") crea un ZIP en
+`Descargas/PhotoBooth` y el botón "Compartir" lo envía por WhatsApp, correo o Drive.
 
 La fase 0 sale en dos entregas del mismo APK:
 
