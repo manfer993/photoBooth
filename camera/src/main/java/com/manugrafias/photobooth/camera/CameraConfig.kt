@@ -1,14 +1,23 @@
 package com.manugrafias.photobooth.camera
 
-/** Where the camera stores the captured image before the tablet downloads it. */
-enum class CaptureTarget { CAMERA_RAM, MEMORY_CARD }
+/** Where the camera keeps each photo. The tablet always downloads it. */
+enum class CaptureTarget {
+    /** Not written to the SD card: the photo only goes through the camera buffer to the tablet. */
+    TABLET_ONLY,
+
+    /** Written to the SD card; the tablet downloads it from the card. */
+    CARD_ONLY,
+
+    /** Written to the SD card and sent to the tablet (backup on the card). */
+    CARD_AND_TABLET,
+}
 
 /**
  * Tunables for the Canon EOS driver. Several values are exposed on purpose in phase 0 so the
  * field tests can find the combination that works best with the real T7i.
  */
 data class CameraConfig(
-    val captureTarget: CaptureTarget = CaptureTarget.CAMERA_RAM,
+    val captureTarget: CaptureTarget = CaptureTarget.CARD_AND_TABLET,
     /**
      * Second parameter of RemoteReleaseOn for the full press (0 = camera runs AF, 1 = no AF).
      * 0 matches libgphoto2's normal capture; with 1 a One Shot AF body may refuse to fire.

@@ -97,6 +97,9 @@ object EosProp {
 
     const val CAPTURE_DESTINATION_CARD = 2
     const val CAPTURE_DESTINATION_HOST = 4
+
+    /** Card + host (bit combination of the two above). Not in libgphoto2; verified in phase 0. */
+    const val CAPTURE_DESTINATION_CARD_AND_HOST = 6
     const val EVF_OUTPUT_NONE = 0
     const val EVF_OUTPUT_TFT = 1
     const val EVF_OUTPUT_PC = 2

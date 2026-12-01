@@ -44,10 +44,10 @@ class CanonEosCamera(
         runCatching { ptp.transaction(PtpOp.CLOSE_SESSION) }
     }
 
-    fun setCaptureToHost(toHost: Boolean) {
-        val value = if (toHost) EosProp.CAPTURE_DESTINATION_HOST else EosProp.CAPTURE_DESTINATION_CARD
+    /** Sets EOS CaptureDestination; [involvesHost] also announces free space on the tablet. */
+    fun setCaptureDestination(value: Int, involvesHost: Boolean) {
         setProperty(EosProp.CAPTURE_DESTINATION, value)
-        if (toHost) {
+        if (involvesHost) {
             // Tell the camera the host has free space, otherwise it refuses to shoot to RAM.
             expectOk(
                 ptp.transaction(PtpOp.EOS_PC_HDD_CAPACITY, intArrayOf(0x0FFFFFFF, 0x00001000, 0x00000001)),

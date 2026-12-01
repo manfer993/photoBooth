@@ -145,8 +145,8 @@ class UsbCanonCameraService(
                 eos = CanonEosCamera(PtpSession(usbTransport, logger), logger)
                 eos.open()
             }
-            eos.setCaptureToHost(config().captureTarget == CaptureTarget.CAMERA_RAM)
-            releaseStaleObjects(eos, config())
+            val appliedTarget = applyCaptureTarget(eos, config().captureTarget)
+            releaseStaleObjects(eos)
             device = usbDevice
             transport = usbTransport
             camera = eos
@@ -157,6 +157,7 @@ class UsbCanonCameraService(
                 firmware = info.deviceVersion,
                 serialNumber = info.serialNumber,
                 batteryLevel = eos.properties[EosProp.BATTERY_POWER]?.toInt(),
+                captureTarget = appliedTarget,
             )
             publishConnected()
         } catch (e: Exception) {
@@ -247,7 +248,7 @@ class UsbCanonCameraService(
     override suspend fun capture(): CapturedPhoto = withCamera { eos ->
         val cfg = config()
         eos.pollEvents()
-        releaseStaleObjects(eos, cfg)
+        releaseStaleObjects(eos)
         val startedAt = System.currentTimeMillis()
 
         val pressCode = eos.releaseOn(STAGE_FULL, cfg.fullPressAfParam)
@@ -267,18 +268,18 @@ class UsbCanonCameraService(
                 )
             }
             eos.pollEvents().forEach { if (seen.size < MAX_LOGGED_EVENTS) seen += describe(it) }
-            image = nextJpeg(eos, cfg)
+            image = nextJpeg(eos)
             if (image == null) Thread.sleep(POLL_SLEEP_MS)
         }
         val announcedAt = System.currentTimeMillis()
         val jpeg = eos.download(image.handle)
-        if (cfg.captureTarget == CaptureTarget.CAMERA_RAM) eos.transferComplete(image.handle)
+        if (image.needsTransferComplete) eos.transferComplete(image.handle)
         val downloadedAt = System.currentTimeMillis()
 
         // Release any extra object (e.g. a RAW file) so the camera buffer does not fill up.
         while (true) {
             val extra = eos.takePendingObject() ?: break
-            if (cfg.captureTarget == CaptureTarget.CAMERA_RAM) eos.transferComplete(extra.handle)
+            if (extra.needsTransferComplete) eos.transferComplete(extra.handle)
         }
         if (liveViewActive) {
             // Protocol errors here are not fatal; USB errors must reach withCamera so the link is reset.
@@ -306,15 +307,29 @@ class UsbCanonCameraService(
      * Images announced before this capture (e.g. left in camera RAM by an earlier session) are
      * released; otherwise the camera buffer fills up and the body stops responding (Err 70).
      */
-    private fun releaseStaleObjects(eos: CanonEosCamera, cfg: CameraConfig) {
+    /** Applies the capture target; "card + tablet" falls back to "card only" if the body refuses it. */
+    private fun applyCaptureTarget(eos: CanonEosCamera, target: CaptureTarget): CaptureTarget = when (target) {
+        CaptureTarget.TABLET_ONLY -> target.also { eos.setCaptureDestination(EosProp.CAPTURE_DESTINATION_HOST, involvesHost = true) }
+        CaptureTarget.CARD_ONLY -> target.also { eos.setCaptureDestination(EosProp.CAPTURE_DESTINATION_CARD, involvesHost = false) }
+        CaptureTarget.CARD_AND_TABLET -> try {
+            eos.setCaptureDestination(EosProp.CAPTURE_DESTINATION_CARD_AND_HOST, involvesHost = true)
+            target
+        } catch (e: PtpProtocolException) {
+            logger.log("Camera: card + tablet not accepted (${e.message}), using card only")
+            eos.setCaptureDestination(EosProp.CAPTURE_DESTINATION_CARD, involvesHost = false)
+            CaptureTarget.CARD_ONLY
+        }
+    }.also { logger.log("Camera: capture target $it") }
+
+    private fun releaseStaleObjects(eos: CanonEosCamera) {
         while (true) {
             val stale = eos.takePendingObject() ?: break
             logger.log("Capture: releasing stale object 0x%X %s".format(stale.handle, stale.fileName))
-            if (cfg.captureTarget == CaptureTarget.CAMERA_RAM) eos.transferComplete(stale.handle)
+            if (stale.needsTransferComplete) eos.transferComplete(stale.handle)
         }
     }
 
-    private fun nextJpeg(eos: CanonEosCamera, cfg: CameraConfig): EosEvent.ObjectAdded? {
+    private fun nextJpeg(eos: CanonEosCamera): EosEvent.ObjectAdded? {
         while (true) {
             val candidate = eos.takePendingObject() ?: return null
             logger.log("Capture: object 0x%X type=%s name=%s format=%s".format(
@@ -322,7 +337,7 @@ class UsbCanonCameraService(
             ))
             if (candidate.isJpeg != false) return candidate
             logger.log("Capture: skipping non JPEG object ${candidate.fileName}")
-            if (cfg.captureTarget == CaptureTarget.CAMERA_RAM) eos.transferComplete(candidate.handle)
+            if (candidate.needsTransferComplete) eos.transferComplete(candidate.handle)
         }
     }
 

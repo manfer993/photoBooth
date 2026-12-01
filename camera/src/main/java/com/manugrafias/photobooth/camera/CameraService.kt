@@ -54,6 +54,8 @@ data class CameraInfo(
     val serialNumber: String,
     /** Battery level as reported by the camera (vendor specific scale), null when unknown. */
     val batteryLevel: Int? = null,
+    /** Capture target actually applied (it can fall back to CARD_ONLY). */
+    val captureTarget: CaptureTarget? = null,
 )
 
 enum class FocusStatus { FOCUSED, FAILED, UNKNOWN }

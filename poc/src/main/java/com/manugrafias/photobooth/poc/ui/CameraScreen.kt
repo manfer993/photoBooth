@@ -112,17 +112,22 @@ fun CameraScreen(graph: PocGraph) {
             Section(stringResource(R.string.settings)) {
                 Text(stringResource(R.string.capture_target))
                 Buttons {
-                    FilterChip(
-                        selected = config.captureTarget == CaptureTarget.CAMERA_RAM,
-                        onClick = { graph.cameraConfig.value = config.copy(captureTarget = CaptureTarget.CAMERA_RAM) },
-                        label = { Text(stringResource(R.string.capture_target_ram)) },
-                    )
-                    FilterChip(
-                        selected = config.captureTarget == CaptureTarget.MEMORY_CARD,
-                        onClick = { graph.cameraConfig.value = config.copy(captureTarget = CaptureTarget.MEMORY_CARD) },
-                        label = { Text(stringResource(R.string.capture_target_card)) },
-                    )
+                    listOf(
+                        CaptureTarget.CARD_AND_TABLET to R.string.capture_target_both,
+                        CaptureTarget.CARD_ONLY to R.string.capture_target_card,
+                        CaptureTarget.TABLET_ONLY to R.string.capture_target_tablet,
+                    ).forEach { (target, label) ->
+                        FilterChip(
+                            selected = config.captureTarget == target,
+                            onClick = { graph.cameraConfig.value = config.copy(captureTarget = target) },
+                            label = { Text(stringResource(label)) },
+                        )
+                    }
                 }
+                (cameraState as? CameraState.Connected)?.info?.captureTarget?.let { active ->
+                    Text(stringResource(R.string.capture_target_active, stringResource(captureTargetLabel(active))), style = MaterialTheme.typography.bodySmall)
+                }
+                Text(stringResource(R.string.capture_target_sd_hint), style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.settings_reconnect_hint), style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.full_press_af))
                 Buttons {
@@ -188,6 +193,12 @@ private fun fitRect(containerW: Float, containerH: Float, imageW: Int, imageH: I
     val w = imageW * scale
     val h = imageH * scale
     return Triple((containerW - w) / 2, (containerH - h) / 2, w)
+}
+
+private fun captureTargetLabel(target: CaptureTarget): Int = when (target) {
+    CaptureTarget.CARD_AND_TABLET -> R.string.capture_target_both
+    CaptureTarget.CARD_ONLY -> R.string.capture_target_card
+    CaptureTarget.TABLET_ONLY -> R.string.capture_target_tablet
 }
 
 @Composable

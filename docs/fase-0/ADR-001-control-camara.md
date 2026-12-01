@@ -38,7 +38,7 @@ referencia para los códigos de operación, los eventos y el orden de las llamad
 
 | Punto no documentado | Cómo lo maneja el APK |
 | --- | --- |
-| Valor del destino de captura (RAM = 4, tarjeta = 2) | Ajuste "Destino de la foto" en la pestaña Cámara |
+| Valor del destino de captura (tablet = 4, SD = 2, SD + tablet = 6 sin verificar) | Ajuste "Destino de la foto"; por defecto SD + tablet, con paso automático a solo SD si la cámara rechaza el 6 |
 | Parámetro de AF al presionar a fondo (`RemoteReleaseOn(3, 0/1)`) | Ajuste "AF al presionar a fondo" |
 | Cómo reporta la T7i que no logró enfocar | Se registra el código de respuesta y los eventos `FocusInfoEx` (0xD1D3); sin imagen en 10 s se reporta como falla de enfoque |
 | Coordenadas del punto de enfoque (`ZoomPosition`) | Espacio de 6000 x 4000 configurable en `CameraConfig` |

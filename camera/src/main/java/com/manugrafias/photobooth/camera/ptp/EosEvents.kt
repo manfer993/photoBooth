@@ -7,6 +7,10 @@ sealed interface EosEvent {
      * code when the record carries it (0x3801 = JPEG).
      */
     data class ObjectAdded(val handle: Int, val type: Int, val fileName: String?, val format: Int? = null) : EosEvent {
+        /** Images held in the camera buffer for the host must be released with TransferComplete. */
+        val needsTransferComplete: Boolean
+            get() = type == EosEventType.REQUEST_OBJECT_TRANSFER || type == EosEventType.REQUEST_OBJECT_TRANSFER64
+
         val isJpeg: Boolean?
             get() = when {
                 format == PTP_FORMAT_JPEG -> true

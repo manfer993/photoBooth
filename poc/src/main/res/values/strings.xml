@@ -30,8 +30,11 @@
     <string name="af_before_capture">Autoenfocar antes de disparar</string>
     <string name="settings">Ajustes de la cámara</string>
     <string name="capture_target">Destino de la foto</string>
-    <string name="capture_target_ram">RAM de la cámara</string>
-    <string name="capture_target_card">Tarjeta</string>
+    <string name="capture_target_both">SD + tablet (respaldo en la SD)</string>
+    <string name="capture_target_card">Solo SD (la tablet la descarga)</string>
+    <string name="capture_target_tablet">Solo tablet (no se guarda en la SD)</string>
+    <string name="capture_target_active">Destino activo: %1$s</string>
+    <string name="capture_target_sd_hint">Las opciones con SD necesitan una tarjeta con espacio en la cámara.</string>
     <string name="full_press_af">AF al presionar a fondo</string>
     <string name="full_press_af_on">Con AF (0)</string>
     <string name="full_press_af_off">Sin AF (1)</string>

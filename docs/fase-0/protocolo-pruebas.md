@@ -32,7 +32,8 @@ corrida final de 30 minutos con un disparo por minuto.
 2. Pestaña **Cámara** → Conectar → Iniciar vista en vivo. Verificar que se ve la imagen.
 3. Probar a mano: tocar un punto de la imagen (mueve el punto de AF y enfoca), Zoom 5x/10x, Autoenfoque, Disparar.
    Anotar el tiempo de "disparo→imagen" y "descarga".
-4. Si el disparo falla, cambiar "Destino de la foto" (RAM/Tarjeta, reconectar) y "AF al presionar a fondo" y repetir.
+4. Si el disparo falla, cambiar "Destino de la foto" (SD + tablet / Solo SD / Solo tablet, reconectar) y "AF al
+   presionar a fondo" y repetir. Las opciones con SD necesitan tarjeta con espacio; anotar qué "Destino activo" muestra.
 5. Pestaña **Prueba 1** → 2 min, cada 30 s, AF antes de disparar → Iniciar prueba. No tocar nada durante la prueba.
    Los errores de captura y las desconexiones aparecen en pantalla y en `summary.txt`.
 6. **Retraso de la vista en vivo (RNF-02):** con un cronómetro en el celular frente a la cámara, grabar en
