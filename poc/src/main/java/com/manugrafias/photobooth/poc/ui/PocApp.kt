@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manugrafias.photobooth.poc.PocGraph
+import com.manugrafias.photobooth.poc.BuildConfig
 import com.manugrafias.photobooth.poc.R
 
 @Composable
@@ -38,7 +39,10 @@ fun PocApp(graph: PocGraph) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+                    Text("  v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.simulated_hardware))
                     Switch(checked = simulated, onCheckedChange = { graph.useSimulatedHardware.value = it }, modifier = Modifier.padding(start = 8.dp))
@@ -49,7 +53,7 @@ fun PocApp(graph: PocGraph) {
                     Tab(selected = tab == index, onClick = { tab = index }, text = { Text(stringResource(title)) })
                 }
             }
-            Column(Modifier.fillMaxSize().padding(16.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp)) {
                 when (tab) {
                     0 -> CameraScreen(graph)
                     1 -> SoakScreen(graph)
@@ -58,6 +62,7 @@ fun PocApp(graph: PocGraph) {
                     else -> LogScreen(graph)
                 }
             }
+            ExportBar(graph)
         }
     }
 }
